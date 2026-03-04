@@ -1,6 +1,7 @@
 export const dynamic = 'force-dynamic';
-import { NextResponse } from 'next/server';
+// import { NextResponse } from 'next/server';
 import mongoose from 'mongoose';
+import { NextResponse, NextRequest } from 'next/server';
 
 const MONGODB_URI = process.env.MONGODB_URI!;
 
@@ -49,5 +50,43 @@ export async function POST(req: Request) {
   } catch (error) {
     console.error("💥 MongoDB POST Error:", error); // Add this!
     return NextResponse.json({ error: 'Failed to add' }, { status: 500 });
+  }
+}
+
+export async function DELETE(req: NextRequest) {
+  try {
+    await connectDB();
+    const id = req.nextUrl.searchParams.get('id');
+    
+    if (!id) {
+      return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+    }
+    
+    await Place.findByIdAndDelete(id);
+    return NextResponse.json({ message: 'Place deleted successfully' }, { status: 200 });
+  } catch (error) {
+    console.error("💥 MongoDB DELETE Error:", error);
+    return NextResponse.json({ error: 'Failed to delete' }, { status: 500 });
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    await connectDB();
+    const body = await req.json();
+    
+    // Extract the ID and the rest of the updated data
+    const { _id, ...updateData } = body;
+    
+    if (!_id) {
+      return NextResponse.json({ error: 'ID is required' }, { status: 400 });
+    }
+    
+    // Find by ID and update. { new: true } returns the updated document.
+    const updatedPlace = await Place.findByIdAndUpdate(_id, updateData, { new: true });
+    return NextResponse.json(updatedPlace, { status: 200 });
+  } catch (error) {
+    console.error("💥 MongoDB PUT Error:", error);
+    return NextResponse.json({ error: 'Failed to update' }, { status: 500 });
   }
 }
